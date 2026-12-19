@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MyTestDip.Level;
 using MyTestDip.Player;
@@ -12,6 +13,7 @@ namespace MyTestDip.UI
         private readonly string label;
         private RectTransform marker;
         private Vector3 lastSeen;
+        private RaycastHit[] visibilityHits = new RaycastHit[8];
 
         public bool IsPresent => pickup != null && pickup.gameObject.activeInHierarchy;
         public Vector3 Position => pickup.transform.position;
@@ -82,11 +84,21 @@ namespace MyTestDip.UI
         private bool HasClearView(Vector3 origin, Vector3 point, Transform player)
         {
             Vector3 direction = point - origin;
-            RaycastHit[] hits = Physics.RaycastAll(origin, direction.normalized, direction.magnitude,
+            Ray ray = new Ray(origin, direction.normalized);
+            float distance = direction.magnitude;
+            int count = Physics.RaycastNonAlloc(ray, visibilityHits, distance,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            foreach (RaycastHit hit in hits)
+
+            // В полном буфере могут оказаться только коллайдеры игрока и предмета, а за ними — стена.
+            while (count == visibilityHits.Length)
             {
-                Transform obstacle = hit.collider.transform;
+                Array.Resize(ref visibilityHits, visibilityHits.Length * 2);
+                count = Physics.RaycastNonAlloc(ray, visibilityHits, distance,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                Transform obstacle = visibilityHits[i].collider.transform;
                 if (!obstacle.IsChildOf(pickup.transform) && !obstacle.IsChildOf(player))
                     return false;
             }
