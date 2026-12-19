@@ -381,6 +381,26 @@ namespace MyTestDip.Tests.PlayMode.Player
         }
 
         [UnityTest]
+        public IEnumerator GlassCrunchReusesSourceWhenPreviousSoundEnds()
+        {
+            yield return LoadScene();
+            var prefab = AssetDatabase.LoadAssetAtPath<BrokenGlass>("Assets/_Project/Prefabs/BrokenGlass.prefab");
+            var glass = Object.Instantiate(prefab, new Vector3(0, 30, 50), Quaternion.identity);
+            glass.SendMessage("Crunch", glass.transform.position);
+            var first = glass.GetComponentInChildren<AudioSource>();
+            Assert.IsNotNull(first);
+            Assert.IsNotNull(first.clip);
+            first.Stop();
+
+            var nextStep = glass.transform.position + Vector3.right;
+            glass.SendMessage("Crunch", nextStep);
+            var sources = glass.GetComponentsInChildren<AudioSource>();
+            Assert.AreEqual(1, sources.Length);
+            Assert.AreSame(first, sources[0]);
+            Assert.AreEqual(nextStep, sources[0].transform.position);
+        }
+
+        [UnityTest]
         public IEnumerator WallHitLaunchesBottlePartsAndOnlyMovingFeetOnSettledGlassCrunch()
         {
             yield return LoadScene();

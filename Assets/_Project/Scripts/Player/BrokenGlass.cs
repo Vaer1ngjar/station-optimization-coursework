@@ -15,6 +15,7 @@ namespace MyTestDip.Player
         private GlassShard[] shards;
         private AudioClip[] activeCrunches;
         private int lastCrunch = -1;
+        private readonly List<AudioSource> crunchSources = new();
 
         private void Awake()
         {
@@ -50,9 +51,31 @@ namespace MyTestDip.Player
                 lastCrunch = lastCrunch < 0
                     ? Random.Range(0, activeCrunches.Length)
                     : (lastCrunch + Random.Range(1, activeCrunches.Length)) % activeCrunches.Length;
-                AudioSource.PlayClipAtPoint(activeCrunches[lastCrunch], feet, 0.8f);
+                AudioSource source = GetCrunchSource();
+                source.transform.position = feet;
+                source.clip = activeCrunches[lastCrunch];
+                source.Play();
             }
             PlayerNoise.Emit(feet, noiseRadius);
+        }
+
+        private AudioSource GetCrunchSource()
+        {
+            foreach (AudioSource source in crunchSources)
+            {
+                if (!source.isPlaying)
+                    return source;
+            }
+
+            // Одновременные шаги звучат независимо до конца клипа.
+            var point = new GameObject("Хруст стекла");
+            point.transform.SetParent(transform, false);
+            var next = point.AddComponent<AudioSource>();
+            next.playOnAwake = false;
+            next.spatialBlend = 1f;
+            next.volume = 0.8f;
+            crunchSources.Add(next);
+            return next;
         }
 
         internal void BreakAt(Rigidbody bottle, Vector3 scale, Vector3 incomingVelocity,
