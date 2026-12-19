@@ -301,7 +301,7 @@ namespace MyTestDip.AI.Behaviors
                 float fromCenter = Vector3.Distance(searchCenter, end);
                 if (fromCenter > settings.searchRadius || fromCenter <= settings.searchReachDistance * 2f)
                     continue;
-                bool duplicate = visited.Exists(point => Vector3.Distance(point, end) < settings.searchReachDistance * 2f);
+                bool duplicate = GuardRoute.HasNearbyPoint(visited, end, settings.searchReachDistance * 2f);
                 if (duplicate)
                     continue;
 

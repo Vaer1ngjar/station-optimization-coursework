@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MyTestDip.Level;
 using UnityEngine;
 using UnityEngine.AI;
@@ -9,6 +10,19 @@ namespace MyTestDip.AI.Behaviors
     public static class GuardRoute
     {
         private static Collider[] hits = new Collider[16];
+
+        // Во время обыска охраннику не нужно повторно проверять уже посещённую точку.
+        public static bool HasNearbyPoint(List<Vector3> visited, Vector3 candidate, float radius)
+        {
+            if (radius <= 0f) return false;
+            float radiusSquared = radius * radius;
+            foreach (Vector3 point in visited)
+            {
+                if ((point - candidate).sqrMagnitude < radiusSquared)
+                    return true;
+            }
+            return false;
+        }
 
         public static bool TryBuild(NavMeshAgent agent, Vector3 goal, float sampleDistance, NavMeshPath path)
         {
