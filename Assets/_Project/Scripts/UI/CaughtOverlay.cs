@@ -76,7 +76,7 @@ namespace MyTestDip.UI
                 current.handsPosition = current.hands.localPosition;
                 current.handsRotation = current.hands.localRotation;
             }
-            current.sound = root.AddComponent<CaptureAudio>();
+            current.sound = CaptureAudio.GetOrCreate();
             current.Fire(guard);
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -92,7 +92,7 @@ namespace MyTestDip.UI
                 stunner.PresentSpark(true);
                 sparkingStunner = stunner;
             }
-            sound.PlayCrack(emitter);
+            sound.PlayCrack(emitter, this);
         }
 
         private void StopSpark()
@@ -183,7 +183,7 @@ namespace MyTestDip.UI
             if (!impactPlayed && elapsed >= ImpactAt && cameraView != null)
             {
                 impactPlayed = true;
-                sound.PlayImpact(cameraView.position - Vector3.up * 0.17f);
+                sound.PlayImpact(cameraView.position - Vector3.up * 0.17f, this);
             }
 
             float closing = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LidsStart, LidsEnd, elapsed));
@@ -368,6 +368,8 @@ namespace MyTestDip.UI
         private void OnDisable()
         {
             StopSpark();
+            if (sound != null)
+                sound.StopPlayback();
             if (current == this)
                 current = null;
         }

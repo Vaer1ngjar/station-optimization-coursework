@@ -180,6 +180,41 @@ namespace MyTestDip.Tests.PlayMode.UI
         }
 
         [UnityTest]
+        public IEnumerator CaptureReusesAudioSourceAndClipsAfterCheckpointReload()
+        {
+            GameObject previousAudio = GameObject.Find("Звук поимки");
+            if (previousAudio != null)
+            {
+                Object.Destroy(previousAudio);
+                yield return null;
+            }
+
+            yield return CatchInCorridor();
+            GameObject audio = GameObject.Find("Звук поимки");
+            Assert.IsNotNull(audio);
+            AudioSource source = null;
+            yield return Until(() =>
+            {
+                source = audio.GetComponentInChildren<AudioSource>();
+                return source != null && source.clip != null && source.clip.name == "Crack";
+            }, "Разряд должен загрузиться и запуститься во время паузы.");
+            AudioClip crack = source.clip;
+            Assert.AreEqual(0f, Time.timeScale);
+
+            yield return Until(() => source.clip != null && source.clip.name == "Impact",
+                "Удар должен использовать освободившийся источник.");
+            AudioClip impact = source.clip;
+            yield return Continue(1, RoomId.Med_Sluice);
+
+            Assert.AreSame(audio, GameObject.Find("Звук поимки"));
+            yield return CatchInCorridor();
+            Assert.AreSame(crack, source.clip, "При повторной поимке используется кэш разряда.");
+            yield return Until(() => source.clip == impact, "Удар также должен использовать кэш.");
+            Assert.AreEqual(1, audio.GetComponentsInChildren<AudioSource>().Length);
+            yield return Continue(2, RoomId.Med_Sluice);
+        }
+
+        [UnityTest]
         public IEnumerator StartRestoresPowerAndCountsTwoGuardsAsOneCatchThenAllowsAnotherCatch()
         {
             Assert.IsFalse(Emergency.Powered);

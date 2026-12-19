@@ -1,71 +1,125 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MyTestDip.UI
 {
     internal sealed class CaptureAudio : MonoBehaviour
     {
-        private AudioClip crack;
-        private AudioClip impact;
+        private const int PoolCapacity = 2;
+        private static CaptureAudio instance;
 
-        public void PlayCrack(Vector3 position)
-        {
-            crack = MakeSound("Короткий разряд", 0.18f, true);
-            Play(crack, position, 0.28f);
-        }
+        private readonly Sound crack = new Sound("CaptureAudio/Crack", 0.28f);
+        private readonly Sound impact = new Sound("CaptureAudio/Impact", 0.45f);
+        private readonly List<AudioSource> sources = new List<AudioSource>(PoolCapacity);
 
-        public void PlayImpact(Vector3 position)
+        private sealed class Sound
         {
-            impact = MakeSound("Падение", 0.24f, false);
-            Play(impact, position, 0.45f);
-        }
+            public readonly string Path;
+            public readonly float Volume;
+            public AudioClip Clip;
+            public ResourceRequest Request;
 
-        private void Play(AudioClip clip, Vector3 position, float volume)
-        {
-            var point = new GameObject(clip.name);
-            point.transform.SetParent(transform);
-            point.transform.position = position;
-            var source = point.AddComponent<AudioSource>();
-            source.spatialBlend = 1f;
-            source.minDistance = 1f;
-            source.maxDistance = 12f;
-            source.dopplerLevel = 0f;
-            source.PlayOneShot(clip, volume);
-        }
-
-        // Разряд — короткий шум с треском. Удар — низкий тон с быстрым затуханием.
-        private static AudioClip MakeSound(string caption, float duration, bool electric)
-        {
-            const int sampleRate = 24000;
-            var samples = new float[Mathf.RoundToInt(duration * sampleRate)];
-            var random = new System.Random(electric ? 8 : 13);
-            float lowNoise = 0f;
-            for (int i = 0; i < samples.Length; i++)
+            public Sound(string path, float volume)
             {
-                float t = (float)i / sampleRate;
-                float noise = (float)random.NextDouble() * 2f - 1f;
-                lowNoise = Mathf.Lerp(lowNoise, noise, 0.12f);
-                float attack = Mathf.Clamp01(t / 0.004f);
-                if (electric)
-                {
-                    float burst = Mathf.Sin(2f * Mathf.PI * 94f * t) > 0f ? 1f : 0.35f;
-                    samples[i] = attack * Mathf.Exp(-17f * t) * burst * (noise * 0.67f + lowNoise * 0.3f);
-                }
-                else
-                {
-                    float thump = Mathf.Sin(2f * Mathf.PI * (67f * t - 65f * t * t));
-                    samples[i] = attack * Mathf.Exp(-20f * t) * (thump * 0.72f + lowNoise * 0.34f);
-                }
+                Path = path;
+                Volume = volume;
+            }
+        }
+
+        public static CaptureAudio GetOrCreate()
+        {
+            if (instance == null)
+            {
+                var root = new GameObject("Звук поимки");
+                instance = root.AddComponent<CaptureAudio>();
+                // Продолжение с контрольной точки загружает сцену заново.
+                DontDestroyOnLoad(root);
             }
 
-            var clip = AudioClip.Create(caption, samples.Length, 1, sampleRate, false);
-            clip.SetData(samples, 0);
-            return clip;
+            return instance;
+        }
+
+        public void PlayCrack(Vector3 position, CaughtOverlay overlay) => Play(crack, position, overlay);
+
+        public void PlayImpact(Vector3 position, CaughtOverlay overlay) => Play(impact, position, overlay);
+
+        private void Play(Sound sound, Vector3 position, CaughtOverlay overlay)
+        {
+            if (sound.Clip != null)
+            {
+                PlayFromPool(sound, position);
+                return;
+            }
+
+            StartCoroutine(LoadAndPlay(sound, position, overlay));
+        }
+
+        private IEnumerator LoadAndPlay(Sound sound, Vector3 position, CaughtOverlay overlay)
+        {
+            // Повторный запрос ждёт уже начатую загрузку этого клипа.
+            sound.Request ??= Resources.LoadAsync<AudioClip>(sound.Path);
+            ResourceRequest request = sound.Request;
+            yield return request;
+
+            sound.Clip = request.asset as AudioClip;
+            if (sound.Request == request)
+            {
+                sound.Request = null;
+                if (sound.Clip == null)
+                    Debug.LogWarning($"Не удалось загрузить звук поимки {sound.Path}.");
+            }
+
+            if (sound.Clip != null && overlay != null && overlay.isActiveAndEnabled)
+                PlayFromPool(sound, position);
+        }
+
+        private void PlayFromPool(Sound sound, Vector3 position)
+        {
+            AudioSource source = GetFreeSource();
+            if (source == null)
+                return;
+
+            source.transform.position = position;
+            source.clip = sound.Clip;
+            source.volume = sound.Volume;
+            source.Play();
+        }
+
+        private AudioSource GetFreeSource()
+        {
+            foreach (AudioSource source in sources)
+            {
+                if (!source.isPlaying)
+                    return source;
+            }
+
+            // Два источника позволяют разряду и удару звучать одновременно.
+            if (sources.Count >= PoolCapacity)
+                return null;
+
+            var point = new GameObject("Источник звука поимки");
+            point.transform.SetParent(transform, false);
+            var newSource = point.AddComponent<AudioSource>();
+            newSource.playOnAwake = false;
+            newSource.spatialBlend = 1f;
+            newSource.minDistance = 1f;
+            newSource.maxDistance = 12f;
+            newSource.dopplerLevel = 0f;
+            sources.Add(newSource);
+            return newSource;
+        }
+
+        public void StopPlayback()
+        {
+            foreach (AudioSource source in sources)
+                source.Stop();
         }
 
         private void OnDestroy()
         {
-            if (crack != null) Destroy(crack);
-            if (impact != null) Destroy(impact);
+            if (instance == this)
+                instance = null;
         }
     }
 }
