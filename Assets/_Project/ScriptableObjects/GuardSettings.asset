@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f754c04404170e34aaf97577ff639cd8, type: 3}
+  m_Name: GuardSettings
+  m_EditorClassIdentifier: MyTestDip.AI.Behaviors::MyTestDip.AI.Behaviors.GuardSettings
+  patrolSpeed: 1.8
+  chaseSpeed: 4
+  captureDistance: 1.5
+  viewDistance: 12
+  viewAngle: 100
+  verticalHalfAngle: 60
+  sightInterval: 0.1
+  eyeHeight: 1.6
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  nearDistance: 3
+  nearDetectionSeconds: 0.5
+  farDetectionSeconds: 2
+  shadowRangeFactor: 0.6
+  shadowRateFactor: 0.5
+  crouchRateFactor: 0.7
+  forgetSeconds: 3
+  searchSeconds: 1.8
+  searchRadius: 4
+  searchPointCount: 3
+  stuckSeconds: 2
+  turnSpeed: 90
+  searchReachDistance: 0.6
+  waypointReachDistance: 0.5

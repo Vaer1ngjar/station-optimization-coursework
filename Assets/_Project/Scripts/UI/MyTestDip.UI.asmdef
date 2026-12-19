@@ -1,0 +1,11 @@
+{
+    "name": "MyTestDip.UI",
+    "rootNamespace": "MyTestDip.UI",
+    "references": [
+        "MyTestDip.AI.Behaviors",
+        "MyTestDip.Level",
+        "MyTestDip.Player",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ]
+}

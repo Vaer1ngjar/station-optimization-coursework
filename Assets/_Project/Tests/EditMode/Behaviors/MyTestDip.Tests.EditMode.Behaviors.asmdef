@@ -1,0 +1,25 @@
+{
+    "name": "MyTestDip.Tests.EditMode.Behaviors",
+    "rootNamespace": "MyTestDip.Tests.EditMode.Behaviors",
+    "references": [
+        "MyTestDip.AI.Behaviors",
+        "MyTestDip.AI.Perception",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
